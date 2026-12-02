@@ -23,8 +23,11 @@ One Cargo package contains a library and a binary:
 sonvik/
 ├── Cargo.toml
 ├── src/
-│   ├── lib.rs       # reusable pipeline
-│   └── main.rs      # CLI, presentation, and exit code
+│   ├── document.rs   # YAML loading and validation
+│   ├── http.rs       # HTTP execution and evaluation
+│   ├── lib.rs        # public API and reusable flow
+│   ├── main.rs       # CLI, presentation, and exit code
+│   └── variables.rs  # variable precedence and interpolation
 ├── examples/
 ├── tests/
 └── docs/
