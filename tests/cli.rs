@@ -27,14 +27,17 @@ fn exits_one_when_assertion_fails() {
 }
 
 #[test]
-fn exits_two_for_invalid_configuration() {
+fn exits_two_for_invalid_request_before_loading_environment() {
     let output = Command::new(env!("CARGO_BIN_EXE_sonvik"))
-        .args(["run", "does-not-exist.yaml"])
+        .args(["run", "missing-request.yaml", "--env", "missing-env.yaml"])
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
     assert!(output.stdout.is_empty());
-    assert!(String::from_utf8_lossy(&output.stderr).starts_with("error: configuration error:"));
+    assert!(
+        String::from_utf8_lossy(&output.stderr)
+            .starts_with("error: configuration error: cannot read missing-request.yaml")
+    );
 }
 
 fn run_request(expected_status: u16) -> Output {
