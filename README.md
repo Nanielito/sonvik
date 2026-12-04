@@ -7,7 +7,7 @@ A local-first, Git-native tool for executing and verifying APIs from versionable
 Try Sonvik against a local server with the demo in
 [English](docs/en/README.md#local-demo) or [Spanish](docs/es/README.md#demo-local).
 
-To run the POST example, start an API that implements `POST /users` on port 8080:
+The guides also show how to start the local server for the POST example:
 
 ```bash
 cargo run -- run examples/request.yaml --env examples/environment.yaml
