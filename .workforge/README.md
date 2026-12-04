@@ -6,9 +6,9 @@ live in `inbox/`; generated provider state and agent context live in `output/`.
 ## Contributor workflow
 
 1. Copy `.env.example` to `.env` and add your provider credentials.
-2. Validate access with `uvx workforge@3.0.0 providers test --workspace .workforge`.
+2. Validate access with `uvx workforge@3.2.0 providers test --workspace .workforge`.
 
-Run WorkForge through `uvx workforge@3.0.0` so contributors use an isolated CLI
+Run WorkForge through `uvx workforge@3.2.0` so contributors use an isolated CLI
 without installing it into the project.
 
 ### Start from a requirement
@@ -17,17 +17,17 @@ Create `inbox/<requirement>.md` with one `## Title` section per planning item,
 optional metadata such as `Labels: docs`, a description, and `- Task` lines.
 Then preview it before any external write:
 
-`uvx workforge@3.0.0 preview .workforge/inbox/<requirement>.md --workspace .workforge`
+`uvx workforge@3.2.0 preview .workforge/inbox/<requirement>.md --workspace .workforge`
 
 After approval, create and save the provider items:
 
-`uvx workforge@3.0.0 create .workforge/inbox/<requirement>.md --workspace .workforge --execute --save`
+`uvx workforge@3.2.0 create .workforge/inbox/<requirement>.md --workspace .workforge --execute --save`
 
 ### Continue existing items
 
 Discover existing provider items into the default `discovered` output:
 
-`uvx workforge@3.0.0 discover --workspace .workforge --save`
+`uvx workforge@3.2.0 discover --workspace .workforge --save`
 
 Claim the selected item and move it into progress:
 
