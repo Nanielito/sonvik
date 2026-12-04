@@ -3,11 +3,12 @@ name: Release preparation
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   detect-release:
     name: Detect merged release PR
-    if: github.repository == 'Nanielito/sonvik'
+    if: github.repository == 'Nanielito/sonvik' && github.event_name == 'push'
     runs-on: ubuntu-26.04
     permissions:
       pull-requests: read
@@ -52,11 +53,9 @@ jobs:
 
   release-pr:
     name: Prepare release PR
-    needs: [detect-release, release]
     if: >-
-      !cancelled() && needs.detect-release.result == 'success' &&
-      (needs.release.result == 'success' ||
-      (needs.release.result == 'skipped' && needs.detect-release.outputs.publish == 'false'))
+      github.repository == 'Nanielito/sonvik' &&
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     permissions:
       contents: write
