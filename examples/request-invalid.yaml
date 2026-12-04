@@ -1,0 +1,10 @@
+version: 1
+name: Reject a user without a name
+request:
+  method: POST
+  url: "{{baseUrl}}/users"
+  body:
+    json:
+      name: ""
+expect:
+  status: 400

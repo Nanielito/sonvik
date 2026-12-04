@@ -21,3 +21,16 @@ cargo run -- run examples/demo.yaml
 Sonvik requests `/request.yaml`, prints `PASS 200` with the duration, and exits with code `0`. To see a failure, temporarily set `expect.status` to `404` in `examples/demo.yaml` and run the command again. Sonvik prints `FAIL expected 404, received 200` and exits with code `1`.
 
 Restore `200` and stop the server with `Ctrl+C`. If port `8081` is busy, choose another port and update the URL in `examples/demo.yaml`.
+
+### Send a JSON body
+
+From the repository root, run `python3 examples/demo-server.py` in the first terminal. On Windows, use `py -3` if needed. The server listens on `127.0.0.1:8080`, so port `8080` must be free.
+
+In the second terminal, run both requests:
+
+```bash
+cargo run -- run examples/request.yaml --env examples/environment.yaml
+cargo run -- run examples/request-invalid.yaml --env examples/environment.yaml
+```
+
+Both requests get `baseUrl` from the environment file. The first sends a name and prints `PASS 201`. The second sends an empty name and prints `PASS 400`. Both exit with code `0` because the response matches the expected status. Stop the server with `Ctrl+C`.
