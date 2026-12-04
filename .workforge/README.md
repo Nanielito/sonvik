@@ -14,7 +14,9 @@ without installing it into the project.
 ### Start from a requirement
 
 Create `inbox/<requirement>.md` with one `## Title` section per planning item,
-optional metadata such as `Labels: docs`, a description, and `- Task` lines.
+optional metadata such as `Labels: docs`, a description, and task lines such as
+`- [id: verify-ci] Verify that all CI jobs pass`. Each task ID must be unique
+within its `## Title` section. Keep the ID when rewording or moving a task.
 Then preview it before any external write:
 
 `uvx workforge@3.2.0 preview .workforge/inbox/<requirement>.md --workspace .workforge`
@@ -35,8 +37,21 @@ Claim the selected item and move it into progress:
 
 `uvx workforge@3.2.0 move-item discovered --workspace .workforge --item <id> --status doing`
 
-Continue using `discovered` with `status` and `complete-task` to keep the issue
-checklist synchronized.
+Read the task IDs returned in `tasks[].id` by `status` and use them to keep the
+issue checklist synchronized:
+
+```bash
+uvx workforge@3.2.0 status discovered --workspace .workforge
+uvx workforge@3.2.0 complete-task discovered --workspace .workforge --item <id> --task <task-id>
+```
+
+Existing issues without explicit IDs still return positional IDs such as
+`task-1`. To apply IDs from the inbox to an existing issue, first make sure its
+saved Workforge mapping points to the right issue. Preview the update with
+`uvx workforge@3.2.0 update .workforge/inbox/<requirement>.md --workspace .workforge`.
+Keep the existing task titles during this first update so Workforge can match
+them and preserve their completion status. Use `--execute --save` after review
+and verify the resulting IDs and completion status.
 
 For direct GitHub lookups, run `item-context --item <issue-number>` or
 `pr-context --pr <pr-number>` with `uvx workforge@3.2.0` and

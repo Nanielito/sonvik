@@ -83,7 +83,7 @@ If a command cannot run, report exactly which check was skipped and why.
 
 ## Workforge workflow
 
-Requirements are written in `.workforge/inbox/<requirement>.md`, with one `## Title` section per issue. Preview before external writes:
+Requirements are written in `.workforge/inbox/<requirement>.md`, with one `## Title` section per issue. Write each task as `- [id: task-id] Task title`, with an ID unique within its section. Keep the ID when editing the title or reordering tasks. Preview before external writes:
 
 ```bash
 uvx workforge@3.2.0 preview .workforge/inbox/<requirement>.md --workspace .workforge
@@ -95,7 +95,7 @@ Create issues only with explicit authorization:
 uvx workforge@3.2.0 create .workforge/inbox/<requirement>.md --workspace .workforge --execute --save
 ```
 
-Before implementation, claim the issue and move it to `doing`. Treat its managed task list as the implementation checklist. Complete each task through Workforge after its relevant check passes. Do not mark remote CI, deployment, or manual verification complete by inference.
+Before implementation, claim the issue and move it to `doing`. Treat its managed task list as the implementation checklist. After each relevant check passes, use `complete-task --task <task-id>` with the ID reported by Workforge `status`. Do not mark remote CI, deployment, or manual verification complete by inference.
 
 Keep `.workforge/workforge.yaml`, `.workforge/.env.example`, `.workforge/README.md`, and inbox requirements versioned. Keep credentials and generated output local.
 
