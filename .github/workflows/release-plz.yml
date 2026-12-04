@@ -5,9 +5,33 @@ on:
     branches: [main]
 
 jobs:
+  detect-release:
+    name: Detect merged release PR
+    if: github.repository == 'Nanielito/sonvik'
+    runs-on: ubuntu-26.04
+    permissions:
+      pull-requests: read
+    outputs:
+      publish: ${{ steps.detect.outputs.publish }}
+    steps:
+      - id: detect
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          publish=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" |
+            jq --slurp --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+              any(.[][];
+                .merged_at != null and .merge_commit_sha == $sha and
+                .base.ref == "main" and .head.repo.full_name == $repo and
+                (.head.ref | startswith("release-plz-")))
+            ')
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
   release:
     name: Publish merged release PR
-    if: github.repository == 'Nanielito/sonvik'
+    needs: detect-release
+    if: needs.detect-release.outputs.publish == 'true'
     runs-on: ubuntu-26.04
     permissions:
       contents: write
@@ -28,8 +52,11 @@ jobs:
 
   release-pr:
     name: Prepare release PR
-    if: github.repository == 'Nanielito/sonvik'
-    needs: release
+    needs: [detect-release, release]
+    if: >-
+      !cancelled() && needs.detect-release.result == 'success' &&
+      (needs.release.result == 'success' ||
+      (needs.release.result == 'skipped' && needs.detect-release.outputs.publish == 'false'))
     runs-on: ubuntu-26.04
     permissions:
       contents: write
