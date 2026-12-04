@@ -31,12 +31,17 @@ Discover existing provider items into the default `discovered` output:
 
 Claim the selected item and move it into progress:
 
-`uvx workforge@3.0.0 claim-item discovered --workspace .workforge --item <id> --assignee @me`
+`uvx workforge@3.2.0 claim-item discovered --workspace .workforge --item <id> --assignee @me`
 
-`uvx workforge@3.0.0 move-item discovered --workspace .workforge --item <id> --status doing`
+`uvx workforge@3.2.0 move-item discovered --workspace .workforge --item <id> --status doing`
 
 Continue using `discovered` with `status` and `complete-task` to keep the issue
 checklist synchronized.
+
+For direct GitHub lookups, run `item-context --item <issue-number>` or
+`pr-context --pr <pr-number>` with `uvx workforge@3.2.0` and
+`--workspace .workforge`. PR context includes checks for the head commit.
+Use a saved source for local technical references and task updates.
 
 Never commit `.env` or `output/`. See the repository's contributor and agent
 guides for its development, validation, and pull request rules. See the
