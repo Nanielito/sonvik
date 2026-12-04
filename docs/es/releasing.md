@@ -15,7 +15,7 @@ El job `release` tiene permiso `id-token: write`; release-plz intercambia la ide
 
 ## Flujo de release
 
-1. Un push a `main` ejecuta release-plz, pero no publica commits ordinarios.
+1. Un push a `main` comprueba si el commit fusionó un PR `release-plz-*`. Los pushes ordinarios omiten la publicación y continúan con la preparación del PR de release.
 2. release-plz abre o actualiza un PR `release-plz-*` con la versión, `Cargo.lock` y changelog propuestos.
 3. Se revisa el diff y se espera que el CI pase.
 4. Al fusionar ese PR, release-plz publica el crate y crea el tag correspondiente.

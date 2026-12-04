@@ -15,7 +15,7 @@ The `release` job has `id-token: write`; release-plz exchanges the GitHub OIDC i
 
 ## Release flow
 
-1. A push to `main` runs release-plz, but ordinary commits are not published.
+1. A push to `main` checks whether the commit merged a `release-plz-*` PR. Ordinary pushes skip publication and continue to release PR preparation.
 2. release-plz opens or updates a `release-plz-*` pull request with the proposed version, `Cargo.lock`, and changelog.
 3. Review the diff and wait for CI to pass.
 4. Merging that pull request makes release-plz publish the crate and create the corresponding tag.
