@@ -86,13 +86,13 @@ If a command cannot run, report exactly which check was skipped and why.
 Requirements are written in `.workforge/inbox/<requirement>.md`, with one `## Title` section per issue. Write each task as `- [id: task-id] Task title`, with an ID unique within its section. Keep the ID when editing the title or reordering tasks. Preview before external writes:
 
 ```bash
-uvx workforge@3.3.0 preview .workforge/inbox/<requirement>.md --workspace .workforge
+uvx workforge@3.4.1 preview .workforge/inbox/<requirement>.md --workspace .workforge
 ```
 
 Create issues only with explicit authorization:
 
 ```bash
-uvx workforge@3.3.0 create .workforge/inbox/<requirement>.md --workspace .workforge --execute --save
+uvx workforge@3.4.1 create .workforge/inbox/<requirement>.md --workspace .workforge --execute --save
 ```
 
 Before implementation, claim the issue and move it to `doing`. Treat its managed task list as the implementation checklist. After each relevant check passes, use `complete-task --task <task-id>` with the ID reported by Workforge `status`. Do not mark remote CI, deployment, or manual verification complete by inference.

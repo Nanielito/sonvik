@@ -6,9 +6,9 @@ live in `inbox/`; generated provider state and agent context live in `output/`.
 ## Contributor workflow
 
 1. Copy `.env.example` to `.env` and add your provider credentials.
-2. Validate access with `uvx workforge@3.3.0 providers test --workspace .workforge`.
+2. Validate access with `uvx workforge@3.4.1 providers test --workspace .workforge`.
 
-Run WorkForge through `uvx workforge@3.3.0` so contributors use an isolated CLI
+Run WorkForge through `uvx workforge@3.4.1` so contributors use an isolated CLI
 without installing it into the project.
 
 ### Start from a requirement
@@ -19,48 +19,48 @@ optional metadata such as `Labels: docs`, a description, and task lines such as
 within its `## Title` section. Keep the ID when rewording or moving a task.
 Then preview it before any external write:
 
-`uvx workforge@3.3.0 preview .workforge/inbox/<requirement>.md --workspace .workforge`
+`uvx workforge@3.4.1 preview .workforge/inbox/<requirement>.md --workspace .workforge`
 
 For publication approval, show the dry-run summary with its destination,
 items, tasks, and local output path:
 
-`uvx workforge@3.3.0 create .workforge/inbox/<requirement>.md --workspace .workforge --dry-run --summary`
+`uvx workforge@3.4.1 create .workforge/inbox/<requirement>.md --workspace .workforge --dry-run --summary`
 
 After explicit approval of the displayed draft and destination, create and save
 the provider items:
 
-`uvx workforge@3.3.0 create .workforge/inbox/<requirement>.md --workspace .workforge --execute --save`
+`uvx workforge@3.4.1 create .workforge/inbox/<requirement>.md --workspace .workforge --execute --save`
 
 ### Continue existing items
 
 Discover existing provider items into the default `discovered` output:
 
-`uvx workforge@3.3.0 discover --workspace .workforge --save`
+`uvx workforge@3.4.1 discover --workspace .workforge --save`
 
 Claim the selected item and move it into progress:
 
-`uvx workforge@3.3.0 claim-item discovered --workspace .workforge --item <id> --assignee @me`
+`uvx workforge@3.4.1 claim-item discovered --workspace .workforge --item <id> --assignee @me`
 
-`uvx workforge@3.3.0 move-item discovered --workspace .workforge --item <id> --status doing`
+`uvx workforge@3.4.1 move-item discovered --workspace .workforge --item <id> --status doing`
 
 Read the task IDs returned in `tasks[].id` by `status` and use them to keep the
 issue checklist synchronized:
 
 ```bash
-uvx workforge@3.3.0 status discovered --workspace .workforge
-uvx workforge@3.3.0 complete-task discovered --workspace .workforge --item <id> --task <task-id>
+uvx workforge@3.4.1 status discovered --workspace .workforge
+uvx workforge@3.4.1 complete-task discovered --workspace .workforge --item <id> --task <task-id>
 ```
 
 Existing issues without explicit IDs still return positional IDs such as
 `task-1`. To apply IDs from the inbox to an existing issue, first make sure its
 saved Workforge mapping points to the right issue. Preview the update with
-`uvx workforge@3.3.0 update .workforge/inbox/<requirement>.md --workspace .workforge`.
+`uvx workforge@3.4.1 update .workforge/inbox/<requirement>.md --workspace .workforge`.
 Keep the existing task titles during this first update so Workforge can match
 them and preserve their completion status. Use `--execute --save` after review
 and verify the resulting IDs and completion status.
 
 For direct GitHub lookups, run `item-context --item <issue-number>` or
-`pr-context --pr <pr-number>` with `uvx workforge@3.3.0` and
+`pr-context --pr <pr-number>` with `uvx workforge@3.4.1` and
 `--workspace .workforge`. PR context includes checks for the head commit.
 Use a saved source for local technical references and task updates.
 
