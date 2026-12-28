@@ -20,7 +20,7 @@
 | Campo | Tipo | Obligatorio | Regla |
 | --- | --- | ---: | --- |
 | `version` | integer | Sí | Exactamente `1` |
-| `name` | string | No | No vacío si existe |
+| `name` | string | No | Se puede omitir o indicar una cadena no vacía. Se rechazan las cadenas vacías y `null`. |
 | `request` | Request | Sí | Request válida |
 | `expect` | Expectation | Sí | MVP exige status |
 

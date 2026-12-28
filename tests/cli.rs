@@ -104,11 +104,6 @@ fn run_request(expected_status: u16, redirects: usize) -> Output {
         }
     });
 
-    let unique = NEXT_TEMP_DIRECTORY.fetch_add(1, Ordering::Relaxed);
-    let directory = std::env::temp_dir().join(format!("sonvik-{}-{unique}", std::process::id()));
-    fs::create_dir(&directory).unwrap();
-    let request = directory.join("request.yaml");
-    let environment = directory.join("environment.yaml");
     let request_document = r#"version: 1
 request:
   method: POST
@@ -120,13 +115,22 @@ expect:
   status: {expected_status}
 "#
     .replace("{expected_status}", &expected_status.to_string());
-    fs::write(&request, request_document).unwrap();
-    fs::write(
-        &environment,
-        format!("version: 1\nvariables:\n  baseUrl: http://{address}\n  name: Daniel\n"),
-    )
-    .unwrap();
+    let output = run_documents(
+        &request_document,
+        &format!("version: 1\nvariables:\n  baseUrl: http://{address}\n  name: Daniel\n"),
+    );
+    server.join().unwrap();
+    output
+}
 
+fn run_documents(request_document: &str, environment_document: &str) -> Output {
+    let unique = NEXT_TEMP_DIRECTORY.fetch_add(1, Ordering::Relaxed);
+    let directory = std::env::temp_dir().join(format!("sonvik-{}-{unique}", std::process::id()));
+    fs::create_dir(&directory).unwrap();
+    let request = directory.join("request.yaml");
+    let environment = directory.join("environment.yaml");
+    fs::write(&request, request_document).unwrap();
+    fs::write(&environment, environment_document).unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_sonvik"))
         .args([
             "run",
@@ -137,7 +141,84 @@ expect:
         .output()
         .unwrap();
 
-    server.join().unwrap();
     fs::remove_dir_all(directory).unwrap();
     output
+}
+
+#[test]
+fn rejects_invalid_yaml_before_connecting() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let address = listener.local_addr().unwrap();
+    let request = format!(
+        "version: 1\nrequest: {{method: GET, url: 'http://{address}', timeout_ms: 100}}\nexpect: {{status: 200}}\n"
+    );
+    let environment = "version: 1\nvariables: {}\n";
+    let check = |req: &str, env: &str, expected: &str| {
+        let output = run_documents(req, env);
+        let error = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(2), "{error}");
+        assert!(
+            error.starts_with("error: configuration error:") && error.contains(expected),
+            "{error}"
+        );
+        assert_eq!(
+            listener.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+    };
+    for (from, to) in [
+        ("version: 1", "version: 2"),
+        ("version: 1", ""),
+        ("version: 1", "version: 1\nunknown: true"),
+    ] {
+        check(&request.replace(from, to), environment, "request.yaml");
+        check(&request, &environment.replace(from, to), "environment.yaml");
+    }
+    check(&request, "version: 1\nvariables: []", "environment.yaml");
+    check(
+        &request,
+        "version: 1\nvariables: {key: []}",
+        "environment.yaml",
+    );
+    for name in ["''", "null", "[]", "42", "false"] {
+        check(
+            &format!("{request}name: {name}"),
+            environment,
+            "request.yaml",
+        );
+    }
+    for status in ["99", "600", "invalid"] {
+        check(
+            &request.replace("status: 200", &format!("status: {status}")),
+            environment,
+            "configuration error",
+        );
+    }
+    for timeout in ["0", "300001", "invalid"] {
+        check(
+            &request.replace("timeout_ms: 100", &format!("timeout_ms: {timeout}")),
+            environment,
+            "configuration error",
+        );
+    }
+    // A bad URL stops execution immediately after document validation.
+    let valid = request.replace(&format!("http://{address}"), "invalid");
+    for (status, timeout) in [(100, 1), (599, 300000)] {
+        check(
+            &valid
+                .replace("status: 200", &format!("status: {status}"))
+                .replace("timeout_ms: 100", &format!("timeout_ms: {timeout}")),
+            environment,
+            "request.url",
+        );
+    }
+    let pad = |text: &str| format!("{text}#{}", "x".repeat(1024 * 1024 - text.len() - 1));
+    check(
+        &pad(&format!("{valid}name: Health check\n")),
+        &pad(environment),
+        "request.url",
+    );
+    check(&(pad(&request) + "x"), environment, "1 MiB");
+    check(&request, &(pad(environment) + "x"), "1 MiB");
 }
