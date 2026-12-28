@@ -23,11 +23,19 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-#[derive(Debug)]
 pub struct RunOptions {
     pub request: PathBuf,
     pub environment: Option<PathBuf>,
     pub variables: BTreeMap<String, String>,
+}
+
+impl fmt::Debug for RunOptions {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RunOptions")
+            .field("request", &self.request)
+            .field("environment", &self.environment)
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -45,6 +53,14 @@ pub enum RunOutcome {
 
 /// Validates both YAML documents before sending a request. The optional
 /// top-level request name must be a non-empty string.
+/// A status mismatch returns [`Ok`] with [`RunOutcome::AssertionFailed`].
+///
+/// # Errors
+///
+/// Returns [`Error::Configuration`] for unreadable or invalid documents and
+/// invalid HTTP settings, [`Error::Variables`] for invalid or unresolved
+/// substitutions, and [`Error::Transport`] for client or network failures,
+/// including timeouts and rejected redirects.
 pub fn run(options: RunOptions) -> Result<RunOutcome, Error> {
     let mut document = document::load_request(&options.request)?;
     let variables = variables::collect(options.environment.as_deref(), options.variables)?;

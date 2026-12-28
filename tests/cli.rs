@@ -1,3 +1,4 @@
+mod support;
 use std::{
     fs,
     io::{Read, Write},
@@ -81,7 +82,7 @@ fn run_request(expected_status: u16, redirects: usize) -> Output {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
     let server = thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
+        let mut stream = support::accept(&listener, Duration::from_secs(5)).unwrap();
         for hop in 0..=redirects {
             let request = read_request(&mut stream);
             let path = if hop == 0 {
@@ -243,7 +244,7 @@ fn rejects_invalid_yaml_before_connecting() {
 
 fn serve_once(listener: TcpListener, response: &'static [u8]) -> thread::JoinHandle<String> {
     thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
+        let mut stream = support::accept(&listener, Duration::from_secs(5)).unwrap();
         let request = read_request(&mut stream);
         stream.write_all(response).unwrap();
         request
@@ -351,7 +352,7 @@ fn reports_timeout_and_transport_failure_without_sensitive_values() {
     let document =
         sensitive_request(&listener).replace("method: POST", "method: POST\n  timeout_ms: 200");
     let server = thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
+        let mut stream = support::accept(&listener, Duration::from_secs(5)).unwrap();
         read_request(&mut stream);
         // Wait for the client to disconnect, bounded by the two-second read timeout.
         let _ = stream.read(&mut [0]);
@@ -368,4 +369,146 @@ fn reports_timeout_and_transport_failure_without_sensitive_values() {
     assert_eq!(output.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&output.stderr).contains("request failed"));
     server.join().unwrap();
+}
+
+#[test]
+fn server_times_out_when_client_exits_before_connecting() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let document = sensitive_request(&listener).replace("POST", "invalid");
+    let output = run_cli(&document, None, &[]);
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(
+        support::accept(&listener, Duration::from_millis(25))
+            .unwrap_err()
+            .kind(),
+        std::io::ErrorKind::TimedOut
+    );
+}
+
+#[test]
+fn rejects_invalid_inputs_without_printing_them_or_connecting() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let request = sensitive_request(&listener);
+    for (document, args, expected) in [
+        (
+            request.clone(),
+            &["--unknown=env-canary"][..],
+            "unknown argument",
+        ),
+        (
+            request.replace("POST", "env-canary"),
+            &[][..],
+            "unsupported HTTP method",
+        ),
+        (
+            request.replace("X-Test", "bad header-canary"),
+            &[][..],
+            "invalid header name",
+        ),
+        (
+            request.replace("body-canary", "'{{body-canary}}'"),
+            &[][..],
+            "invalid variable name",
+        ),
+        (
+            request.replace("body-canary", "'{{SONVIK_TEST_MISSING}}'"),
+            &[][..],
+            "missing variable",
+        ),
+    ] {
+        let output = run_cli(&document, None, args);
+        assert_eq!(output.status.code(), Some(2));
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains(expected));
+        assert!(!stderr.contains("SONVIK_TEST_MISSING"));
+        assert_eq!(
+            listener.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+    }
+}
+
+#[test]
+fn debug_omits_variable_overrides() {
+    let options = sonvik::RunOptions {
+        request: "request.yaml".into(),
+        environment: None,
+        variables: [("TOKEN".into(), "env-canary".into())].into(),
+    };
+    assert!(!format!("{options:?}").contains("env-canary"));
+}
+
+#[cfg(unix)]
+#[test]
+fn non_unicode_inputs_respect_precedence_and_native_paths() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let directory = std::env::temp_dir().join(format!("sonvik-native-{}", std::process::id()));
+    fs::create_dir(&directory).unwrap();
+    // macOS filesystems reject non-UTF-8 names even when argv preserves the bytes.
+    let native_path = directory.join(OsStr::from_bytes(b"missing-\xff.yaml"));
+    let missing = Command::new(env!("CARGO_BIN_EXE_sonvik"))
+        .arg("run")
+        .arg(&native_path)
+        .output()
+        .unwrap();
+    assert_eq!(missing.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&missing.stderr).contains("cannot read"));
+
+    let request = directory.join("request.yaml");
+    let environment = directory.join("environment.yaml");
+    fs::write(&request, sensitive_request(&listener)).unwrap();
+    fs::write(
+        &environment,
+        "version: 1\nvariables: {SONVIK_TEST_TOKEN: fallback}",
+    )
+    .unwrap();
+    let invalid = OsStr::from_bytes(b"env-canary\xff");
+    let run = |value: &OsStr, args: &[&OsStr]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_sonvik"))
+            .arg("run")
+            .arg(&request)
+            .arg("--env")
+            .arg(&environment)
+            .args(args)
+            .env("SONVIK_TEST_TOKEN", value)
+            .env("UNRELATED", invalid)
+            .output()
+            .unwrap();
+        for bytes in [&output.stdout, &output.stderr] {
+            assert!(!String::from_utf8_lossy(bytes).contains("env-canary"));
+        }
+        output
+    };
+    listener.set_nonblocking(true).unwrap();
+    for output in [
+        run(invalid, &[]),
+        run(
+            OsStr::new("valid"),
+            &[OsStr::new("--var"), OsStr::from_bytes(b"X=env-canary\xff")],
+        ),
+        run(OsStr::new("valid"), &[invalid]),
+    ] {
+        assert_eq!(output.status.code(), Some(2));
+        assert!(String::from_utf8_lossy(&output.stderr).contains("encoding"));
+        assert_eq!(
+            listener.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+    }
+    let server = serve_once(listener, OK);
+    assert!(
+        run(
+            invalid,
+            &[
+                OsStr::new("--var"),
+                OsStr::new("SONVIK_TEST_TOKEN=override")
+            ]
+        )
+        .status
+        .success()
+    );
+    assert!(server.join().unwrap().contains("Bearer override"));
+    fs::remove_dir_all(directory).unwrap();
 }

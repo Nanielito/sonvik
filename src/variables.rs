@@ -3,30 +3,31 @@ use crate::{
     document::{self, RequestDefinition},
 };
 use serde_json::Value;
-use std::{collections::BTreeMap, env, path::Path};
+use std::{collections::BTreeMap, env, ffi::OsString, path::Path};
 
 pub(super) fn collect(
     environment: Option<&Path>,
     overrides: BTreeMap<String, String>,
-) -> Result<BTreeMap<String, String>, Error> {
-    let mut variables = if let Some(path) = environment {
-        let variables = document::load_environment(path)?;
-        for name in variables.keys() {
-            validate_variable_name(name)?;
+) -> Result<BTreeMap<String, OsString>, Error> {
+    let mut variables = BTreeMap::new();
+    if let Some(path) = environment {
+        for (name, value) in document::load_environment(path)? {
+            validate_variable_name(&name)?;
+            variables.insert(name, OsString::from(value));
         }
-        variables
-    } else {
-        BTreeMap::new()
-    };
+    }
 
-    for (name, value) in env::vars() {
+    for (name, value) in env::vars_os() {
+        let Ok(name) = name.into_string() else {
+            continue;
+        };
         if is_valid_variable_name(&name) {
             variables.insert(name, value);
         }
     }
     for (name, value) in overrides {
         validate_variable_name(&name)?;
-        variables.insert(name, value);
+        variables.insert(name, value.into());
     }
 
     Ok(variables)
@@ -34,7 +35,7 @@ pub(super) fn collect(
 
 pub(super) fn resolve_request(
     request: &mut RequestDefinition,
-    variables: &BTreeMap<String, String>,
+    variables: &BTreeMap<String, OsString>,
 ) -> Result<(), Error> {
     request.url = interpolate(&request.url, variables)?;
     for value in request.headers.values_mut() {
@@ -46,7 +47,7 @@ pub(super) fn resolve_request(
     Ok(())
 }
 
-fn resolve_json(value: &mut Value, variables: &BTreeMap<String, String>) -> Result<(), Error> {
+fn resolve_json(value: &mut Value, variables: &BTreeMap<String, OsString>) -> Result<(), Error> {
     match value {
         Value::String(text) => *text = interpolate(text, variables)?,
         Value::Array(values) => {
@@ -64,7 +65,7 @@ fn resolve_json(value: &mut Value, variables: &BTreeMap<String, String>) -> Resu
     Ok(())
 }
 
-fn interpolate(input: &str, variables: &BTreeMap<String, String>) -> Result<String, Error> {
+fn interpolate(input: &str, variables: &BTreeMap<String, OsString>) -> Result<String, Error> {
     let mut output = String::with_capacity(input.len());
     let mut remaining = input;
 
@@ -81,8 +82,12 @@ fn interpolate(input: &str, variables: &BTreeMap<String, String>) -> Result<Stri
         validate_variable_name(name)?;
         let value = variables
             .get(name)
-            .ok_or_else(|| Error::Variables(format!("missing variable {name}")))?;
-        output.push_str(value);
+            .ok_or_else(|| Error::Variables("missing variable".into()))?;
+        output.push_str(
+            value
+                .to_str()
+                .ok_or_else(|| Error::Variables("invalid variable encoding".into()))?,
+        );
         remaining = &after_start[end + 2..];
     }
 
@@ -97,7 +102,7 @@ fn validate_variable_name(name: &str) -> Result<(), Error> {
     if is_valid_variable_name(name) {
         Ok(())
     } else {
-        Err(Error::Variables(format!("invalid variable name {name}")))
+        Err(Error::Variables("invalid variable name".into()))
     }
 }
 
@@ -126,7 +131,7 @@ mod tests {
     #[test]
     fn rejects_missing_variables() {
         let error = interpolate("{{secret}}", &BTreeMap::new()).unwrap_err();
-        assert_eq!(error.to_string(), "variable error: missing variable secret");
+        assert_eq!(error.to_string(), "variable error: missing variable");
     }
 
     #[test]

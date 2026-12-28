@@ -1,7 +1,7 @@
 use crate::Error;
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::Value;
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{collections::BTreeMap, fs::File, io::Read, path::Path};
 
 const MAX_FILE_SIZE: u64 = 1024 * 1024;
 const DEFAULT_TIMEOUT_MS: u64 = 30_000;
@@ -66,18 +66,27 @@ pub(super) fn load_environment(path: &Path) -> Result<BTreeMap<String, String>, 
 }
 
 fn load_yaml<T: DeserializeOwned>(path: &Path) -> Result<T, Error> {
-    let metadata = fs::metadata(path)
+    let file = File::open(path)
         .map_err(|_| Error::Configuration(format!("cannot read {}", path.display())))?;
-    if metadata.len() > MAX_FILE_SIZE {
+    let contents = read_document(file, path)?;
+    serde_saphyr::from_str(&contents)
+        .map_err(|_| Error::Configuration(format!("invalid YAML or schema in {}", path.display())))
+}
+
+fn read_document(reader: impl Read, path: &Path) -> Result<String, Error> {
+    let mut bytes = Vec::new();
+    reader
+        .take(MAX_FILE_SIZE + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| Error::Configuration(format!("cannot read {}", path.display())))?;
+    if bytes.len() as u64 > MAX_FILE_SIZE {
         return Err(Error::Configuration(format!(
             "{} exceeds the 1 MiB limit",
             path.display()
         )));
     }
-    let contents = fs::read_to_string(path)
-        .map_err(|_| Error::Configuration(format!("{} is not valid UTF-8", path.display())))?;
-    serde_saphyr::from_str(&contents)
-        .map_err(|_| Error::Configuration(format!("invalid YAML or schema in {}", path.display())))
+    String::from_utf8(bytes)
+        .map_err(|_| Error::Configuration(format!("{} is not valid UTF-8", path.display())))
 }
 
 fn validate_version(version: u8, path: &Path) -> Result<(), Error> {
@@ -101,10 +110,7 @@ fn validate_name<'de, D: serde::Deserializer<'de>>(input: D) -> Result<(), D::Er
 fn validate_request(document: &RequestDocument) -> Result<(), Error> {
     const METHODS: [&str; 7] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
     if !METHODS.contains(&document.request.method.as_str()) {
-        return Err(Error::Configuration(format!(
-            "unsupported HTTP method {}",
-            document.request.method
-        )));
+        return Err(Error::Configuration("unsupported HTTP method".into()));
     }
     if !(100..=599).contains(&document.expect.status) {
         return Err(Error::Configuration(
@@ -117,4 +123,47 @@ fn validate_request(document: &RequestDocument) -> Result<(), Error> {
         )));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io;
+
+    #[test]
+    fn bounds_reads_even_without_metadata() {
+        let path = Path::new("input.yaml");
+        let exact = io::repeat(b'x').take(MAX_FILE_SIZE);
+        assert_eq!(
+            read_document(exact, path).unwrap().len() as u64,
+            MAX_FILE_SIZE
+        );
+        let mut oversized = io::repeat(b'x').take(MAX_FILE_SIZE + 10);
+        let error = read_document(&mut oversized, path).unwrap_err();
+        assert!(error.to_string().contains("1 MiB"));
+        assert_eq!(oversized.limit(), 9);
+    }
+
+    #[test]
+    fn distinguishes_read_and_encoding_errors() {
+        struct Broken;
+        impl Read for Broken {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                Err(io::Error::other("synthetic failure"))
+            }
+        }
+        let path = Path::new("input.yaml");
+        assert!(
+            read_document(Broken, path)
+                .unwrap_err()
+                .to_string()
+                .contains("cannot read")
+        );
+        assert!(
+            read_document(&[0xff][..], path)
+                .unwrap_err()
+                .to_string()
+                .contains("UTF-8")
+        );
+    }
 }

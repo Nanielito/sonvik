@@ -29,11 +29,9 @@ fn main() -> ExitCode {
 }
 
 fn parse_args() -> Result<RunOptions, String> {
-    let mut arguments = env::args().skip(1);
-    match arguments.next().as_deref() {
-        Some("run") => {}
-        Some("-h" | "--help") => return Err(USAGE.into()),
-        _ => return Err(USAGE.into()),
+    let mut arguments = env::args_os().skip(1);
+    if arguments.next().as_deref() != Some(std::ffi::OsStr::new("run")) {
+        return Err(USAGE.into());
     }
 
     let request = arguments.next().ok_or(USAGE)?;
@@ -41,7 +39,7 @@ fn parse_args() -> Result<RunOptions, String> {
     let mut variables = BTreeMap::new();
 
     while let Some(argument) = arguments.next() {
-        match argument.as_str() {
+        match argument.to_str().ok_or("invalid argument encoding")? {
             "--env" => {
                 if environment.is_some() {
                     return Err("--env may only be provided once".into());
@@ -53,11 +51,13 @@ fn parse_args() -> Result<RunOptions, String> {
             "--var" => {
                 let assignment = arguments.next().ok_or("--var requires name=value")?;
                 let (name, value) = assignment
+                    .to_str()
+                    .ok_or("invalid --var encoding")?
                     .split_once('=')
                     .ok_or("--var requires name=value")?;
                 variables.insert(name.to_owned(), value.to_owned());
             }
-            _ => return Err(format!("unknown argument {argument}\n{USAGE}")),
+            _ => return Err(format!("unknown argument\n{USAGE}")),
         }
     }
 

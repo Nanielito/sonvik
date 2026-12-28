@@ -58,7 +58,7 @@ Sonvik is an open-source, local-first, Git-native runner for exploring and verif
 2. One complete vertical before many partial features.
 3. Presentation-independent library without speculative layers.
 4. Explicit behavior before magic or ambiguous defaults.
-5. Secrets do not live in versioned files or normal output.
+5. Secrets do not live in versioned files or normal output. Diagnostics must also keep sensitive values private.
 6. Every persistent format declares a version.
 7. An abstraction follows two real implementations, not a possibility.
 

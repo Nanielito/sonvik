@@ -58,7 +58,7 @@ Sonvik es un ejecutor open source, local-first y Git-native para explorar y veri
 2. Un vertical completo antes que muchas funciones parciales.
 3. Biblioteca independiente de presentación, sin capas especulativas.
 4. Comportamiento explícito antes que magia o defaults ambiguos.
-5. Los secretos no viven en archivos versionables ni aparecen en output normal.
+5. Los secretos no viven en archivos versionables ni aparecen en output normal. Los diagnósticos tampoco deben exponer valores sensibles.
 6. Todo formato persistente declara versión.
 7. Una abstracción nace de dos implementaciones reales, no de una posibilidad.
 

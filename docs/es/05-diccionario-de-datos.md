@@ -11,6 +11,7 @@
 
 - Los campos desconocidos se rechazan.
 - Los documentos declaran `version: 1`.
+- Cada documento debe estar en UTF-8 y ocupar como máximo 1 MiB (1 048 576 bytes). El límite se verifica durante la lectura, incluso si se desconoce el tamaño.
 - Los mapas de variables contienen strings.
 - Un campo omitido usa un default documentado; `null` no equivale automáticamente a omitido.
 - El modelo interno puede cambiar sin migración mientras preserve el formato y comportamiento públicos.

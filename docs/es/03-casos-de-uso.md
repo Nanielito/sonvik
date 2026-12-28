@@ -46,6 +46,8 @@
 4. Sustituye cada placeholder o falla antes del envío.
 5. Continúa CU-001.
 
+Las rutas conservan el formato nativo del sistema. Si un argumento de texto o el valor seleccionado para una sustitución no es Unicode válido, la CLI devuelve `2` antes del envío. Los valores del entorno sin usar no afectan la ejecución.
+
 **Alternativas:** clave duplicada en distintas fuentes → gana la de mayor precedencia; variable ausente → error `2` sin tráfico.
 
 ## 5. CU-003 — Verificar en CI
