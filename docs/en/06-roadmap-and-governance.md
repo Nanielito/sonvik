@@ -40,6 +40,8 @@ Deliver executable verticals. The roadmap expresses order and gates, not dates o
 
 Close MVP gaps. Require offline tests for redirects and zero retries (#40), YAML validation before sending (#41), and CLI behavior, transport and secret protection (#42). To close #20, verify OIDC and record token revocation and secret deletion.
 
+The Rust audit (#47) adds regression coverage for non-Unicode inputs, diagnostics that expose data and the 1 MiB read limit. It also requires bounded waits in test servers and documentation of library errors.
+
 ### M4 - Response Assertions
 
 Pending approval. A response with the expected status can contain incorrect data. Before implementation, approve an ADR extending ADR-001 and synchronize DOC-01 through DOC-05 and examples in both languages.
