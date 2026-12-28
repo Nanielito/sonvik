@@ -5,7 +5,7 @@
 | Estado | Aprobado |
 | Versión | 0.1.0 |
 | Producto objetivo | MVP 0.1.0 |
-| Última actualización | 2026-10-16 |
+| Última actualización | 2026-12-28 |
 
 ## 1. Estrategia
 
@@ -36,9 +36,27 @@ Entregar verticales ejecutables. El roadmap expresa orden y gates, no fechas ni 
 
 **Gate:** todos los Must del MVP tienen evidencia, los jobs nativos de release producen los tres archivos y checksums requeridos, y no hay secretos en fixtures/output.
 
-### Después de 0.1.0
+### M3 - Stabilization
 
-El siguiente problema se elige con uso real. Candidatos independientes: assertions JSON, collections/flows, salida estructurada, importación o desktop. No se asignan versiones todavía.
+Cerrar las brechas del MVP. Exigir pruebas offline de redirects y ausencia de reintentos (#40), validación YAML antes del envío (#41) y comportamiento de CLI, transporte y protección de secretos (#42). Para cerrar #20, verificar OIDC y registrar la revocación del token y la eliminación del secreto.
+
+### M4 - Response Assertions
+
+Propuesta pendiente de aprobación. Una respuesta con status correcto puede contener datos incorrectos. Antes de implementar, aprobar un ADR que amplíe ADR-001 y sincronizar DOC-01 a DOC-05 y los ejemplos en ambos idiomas.
+
+- **Funcionalidad.** Conservar el status obligatorio. Después de comprobarlo, evaluar en orden headers y luego JSON. Comparar nombres de header sin distinguir mayúsculas y exigir que al menos un valor coincida exactamente. Usar JSON Pointer para objetos y arrays con comprobaciones de existencia, tipo e igualdad sin conversión. Un valor nulo existe.
+- **Resultados.** Devolver 0 si todo pasa, 1 ante la primera discrepancia (incluido JSON inválido) y 2 ante configuración inválida, error de lectura o exceso del límite. Validar antes de enviar. Informar solo categoría e índice de la comprobación fallida.
+- **Calidad.** Mantener los archivos v1 actuales y sus resultados. Leer el body solo si hay comprobaciones JSON pendientes, con límite propuesto de 1 MiB durante la lectura. Probar offline los límites y la ausencia de secretos en ambos canales de salida.
+- **Arquitectura.** Extender la validación en `document.rs` y evaluar en la biblioteca con `serde_json`. El resultado público actual solo representa diferencias de status. Revisar la compatibilidad de `RunOutcome` y del esquema antes de fijar la sintaxis. Mantener presentación y códigos en la CLI.
+
+### Candidatos posteriores
+
+Validar cada necesidad con uso real antes de aprobarla. No hay fechas ni versiones asignadas.
+
+- **M5 - Collections** agruparía requests existentes en una ejecución secuencial con resultado global.
+- **M6 - Reporting** exportaría resultados de colecciones para CI en JSON o JUnit.
+- **M7 - Flows** reutilizaría datos capturados entre pasos de una colección tras definir su alcance y protección.
+- **M8 - Developer Experience** priorizaría inicialización, validación local e importación de cURL según las dificultades de adopción.
 
 ## 3. Definición de terminado
 

@@ -6,7 +6,7 @@ This requirement replaces the temporary crates.io API token used for the first r
 
 Source: product_requirements
 Priority: high
-Milestone: post-v0.1.0
+Milestone: M3
 Labels: ci, maintenance
 
 Configure the already-published `sonvik` crate to trust the existing release-plz publication job, then remove and revoke the temporary registry token without changing the release approval flow.
