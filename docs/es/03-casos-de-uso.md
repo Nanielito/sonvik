@@ -3,9 +3,9 @@
 | Campo | Valor |
 | --- | --- |
 | Estado | Aprobado |
-| Versión | 0.1.0 |
+| Versión | 0.1.1 |
 | Producto objetivo | MVP 0.1.0 |
-| Última actualización | 2026-10-16 |
+| Última actualización | 2026-12-10 |
 
 ## 1. Actores
 
@@ -32,7 +32,7 @@
 1. Sonvik carga y valida el documento.
 2. Resuelve variables disponibles.
 3. Construye la request y aplica timeout.
-4. Envía una sola vez.
+4. Envía la request inicial y sigue los redirects permitidos por RF-032, sin reintentos automáticos según RF-031.
 5. Compara el status.
 6. Muestra resumen y termina con `0` o `1`.
 
@@ -74,3 +74,4 @@
 | Versión | Fecha | Cambio |
 | --- | --- | --- |
 | 0.1.0 | 2026-10-16 | Casos de uso del primer vertical |
+| 0.1.1 | 2026-12-10 | Aclara redirects y reintentos en CU-001. |

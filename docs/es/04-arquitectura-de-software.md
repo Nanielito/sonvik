@@ -3,9 +3,9 @@
 | Campo | Valor |
 | --- | --- |
 | Estado | Aprobado |
-| Versión | 0.1.0 |
+| Versión | 0.1.1 |
 | Producto objetivo | MVP 0.1.0 |
-| Última actualización | 2026-10-16 |
+| Última actualización | 2026-12-10 |
 
 ## 1. Drivers
 
@@ -64,7 +64,7 @@ Son no confiables: YAML, variables de entorno, argumentos, DNS, certificados y t
 - Output normal omite headers y bodies.
 - Errores mencionan nombres de variables, no valores resueltos.
 - No hay hooks, scripts ni evaluación de expresiones.
-- Redirects y TLS usan una política explícita y probada.
+- DOC-02 define los límites de redirect. La verificación offline debe cubrir el límite y el rechazo de downgrade HTTPS→HTTP.
 
 ## 6. Errores
 
@@ -79,7 +79,7 @@ Solo la última representa una ejecución técnicamente válida con verificació
 
 ## 7. Portabilidad y despliegue
 
-El artefacto es un binario por plataforma. CI ejecutará formato, lint, tests y build en runners nativos cuando exista código. No se promete instalador en el MVP; un release puede publicar binarios y checksums.
+El artefacto es un binario por plataforma. CI ejecuta formato, Clippy y pruebas en runners de Linux, macOS y Windows. El workflow de distribución prepara archivos portables y checksums para los destinos de DOC-06.
 
 ## 8. Evolución
 
@@ -97,3 +97,4 @@ El artefacto es un binario por plataforma. CI ejecutará formato, lint, tests y 
 | Versión | Fecha | Cambio |
 | --- | --- | --- |
 | 0.1.0 | 2026-10-16 | Arquitectura pragmática inicial |
+| 0.1.1 | 2026-12-10 | Distingue la política HTTP de su verificación y documenta la CI configurada. |
