@@ -1,6 +1,6 @@
 # Sonvik — Brief del proyecto / handoff para Codex
 
-> Estado: concepto y arquitectura inicial. Este documento resume las decisiones y propuestas discutidas para comenzar la implementación; no implica que ya exista código.
+> Documento histórico de la fase de diseño. Para el alcance aprobado del MVP, ver [DOC-01](01-vision-y-alcance.md).
 
 ## 1. Visión
 

@@ -42,6 +42,7 @@ Do not commit `target/`, `site/`, `.workforge/.env`, or `.workforge/output/`.
 
 ## Working rules
 
+- At the start of each task, load the Ponytail skill if available. Use full mode unless the user selects another mode. Start with the smallest complete change and verify the affected behavior.
 - Read the affected flow and every caller before changing shared behavior.
 - Prefer one package, direct code, standard library, and existing dependencies. Add a crate or abstraction only when the current requirement needs it.
 - Keep the library independent from terminal presentation and exit codes.
@@ -81,7 +82,11 @@ If a command cannot run, report exactly which check was skipped and why.
 - Leave tracked issues in progress while their PR is open. Close them through the merged PR or the repository's project automation.
 - Never stage `.workforge/.env` or generated provider output.
 
-## Workforge workflow
+## WorkForge workflow
+
+- Use a compatible installed WorkForge CLI with `--workspace .workforge`. If it is unavailable or incompatible, use the pinned `uvx workforge@3.8.0` invocation shown below.
+- Use WorkForge for issue and project tracking, PR context, and PR head checks. For direct lookups, use `item-context --item <issue-number>` or `pr-context --pr <pr-number>`. See [.workforge/README.md](.workforge/README.md) for the workspace commands.
+- Use local Git for repository state, history, and diffs. Use `gh` only when WorkForge is unavailable or lacks the required operation. External writes still follow the authorization rules in this guide.
 
 Requirements are written in `.workforge/inbox/<requirement>.md`, with one `## Title` section per issue. Write each task as `- [id: task-id] Task title`, with an ID unique within its section. Keep the ID when editing the title or reordering tasks. Preview before external writes:
 

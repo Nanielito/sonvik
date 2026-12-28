@@ -3,9 +3,9 @@
 | Field | Value |
 | --- | --- |
 | Status | Approved |
-| Version | 0.1.0 |
+| Version | 0.1.1 |
 | Product target | MVP 0.1.0 |
-| Last updated | 2026-10-16 |
+| Last updated | 2026-12-10 |
 
 ## 1. Conventions
 
@@ -51,17 +51,15 @@
 
 An environment is not a secret store. The repository SHOULD ignore any local files users choose to create, but the MVP format will not mark individual values as secret.
 
-## 6. DAT-005 — RunResult
+## 6. DAT-005 — Execution result
 
-Runtime data, not persisted automatically:
+The library returns `Result<RunOutcome, Error>`. This data lives in memory during execution.
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `outcome` | enum | passed, assertion_failed, error |
-| `status` | integer? | Status when a response exists |
-| `duration` | duration? | Measured transport time |
-| `error_kind` | enum? | Config, variables, transport, or timeout |
-| `message` | string | Redacted summary |
+| Result | Data |
+| --- | --- |
+| `Ok(Passed)` | Received status and duration. |
+| `Ok(AssertionFailed)` | Expected status, received status, and duration. |
+| `Err(Error)` | Configuration, variable, or transport category and message. A timeout is a transport error. |
 
 ## 7. Valid example
 
@@ -95,3 +93,4 @@ expect: { status: 200 }
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.1.0 | 2026-10-16 | Initial minimal model |
+| 0.1.1 | 2026-12-10 | Describe the results and errors exposed by the library. |

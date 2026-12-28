@@ -3,9 +3,9 @@
 | Campo | Valor |
 | --- | --- |
 | Estado | Aprobado |
-| Versión | 0.1.0 |
+| Versión | 0.1.1 |
 | Producto objetivo | MVP 0.1.0 |
-| Última actualización | 2026-10-16 |
+| Última actualización | 2026-12-10 |
 
 ## 1. Convenciones
 
@@ -51,17 +51,15 @@
 
 Un environment no es un secret store. El repositorio DEBERÍA ignorar archivos locales que el usuario decida crear, pero el formato no marcará valores como secretos en el MVP.
 
-## 6. DAT-005 — RunResult
+## 6. DAT-005 — Resultado de ejecución
 
-Dato de runtime, no persistido automáticamente:
+La biblioteca retorna `Result<RunOutcome, Error>`. Este dato vive en memoria durante la ejecución.
 
-| Campo | Tipo | Descripción |
-| --- | --- | --- |
-| `outcome` | enum | passed, assertion_failed, error |
-| `status` | integer? | Status si hubo response |
-| `duration` | duration? | Tiempo de transporte medido |
-| `error_kind` | enum? | Config, variables, transport o timeout |
-| `message` | string | Resumen redactado |
+| Resultado | Datos |
+| --- | --- |
+| `Ok(Passed)` | Status recibido y duración. |
+| `Ok(AssertionFailed)` | Status esperado, status recibido y duración. |
+| `Err(Error)` | Categoría de configuración, variables o transporte y mensaje. Un timeout pertenece a transporte. |
 
 ## 7. Ejemplo válido
 
@@ -95,3 +93,4 @@ expect: { status: 200 }
 | Versión | Fecha | Cambio |
 | --- | --- | --- |
 | 0.1.0 | 2026-10-16 | Modelo mínimo inicial |
+| 0.1.1 | 2026-12-10 | Describe los resultados y errores que expone la biblioteca. |

@@ -1,6 +1,6 @@
 # Sonvik — Project brief / Codex handoff
 
-> Status: concept and initial architecture. This document summarizes the decisions and proposals discussed before implementation; it does not imply that code already exists.
+> Historical design brief. For the approved MVP scope, see [DOC-01](01-vision-and-scope.md).
 
 ## 1. Vision
 

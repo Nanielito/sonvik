@@ -3,9 +3,9 @@
 | Field | Value |
 | --- | --- |
 | Status | Approved |
-| Version | 0.1.0 |
+| Version | 0.1.1 |
 | Product target | MVP 0.1.0 |
-| Last updated | 2026-10-16 |
+| Last updated | 2026-12-10 |
 
 ## 1. Actors
 
@@ -32,7 +32,7 @@
 1. Sonvik loads and validates the document.
 2. It resolves available variables.
 3. It builds the request and applies a timeout.
-4. It sends exactly once.
+4. It sends the initial request and follows redirects permitted by RF-032, with no automatic retries per RF-031.
 5. It compares the status.
 6. It displays a summary and exits with `0` or `1`.
 
@@ -74,3 +74,4 @@
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.1.0 | 2026-10-16 | Use cases for the first vertical |
+| 0.1.1 | 2026-12-10 | Clarify redirects and retries in CU-001. |

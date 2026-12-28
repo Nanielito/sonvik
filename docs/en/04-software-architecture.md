@@ -3,9 +3,9 @@
 | Field | Value |
 | --- | --- |
 | Status | Approved |
-| Version | 0.1.0 |
+| Version | 0.1.1 |
 | Product target | MVP 0.1.0 |
-| Last updated | 2026-10-16 |
+| Last updated | 2026-12-10 |
 
 ## 1. Drivers
 
@@ -64,7 +64,7 @@ YAML, environment variables, arguments, DNS, certificates, and every response ar
 - Normal output omits headers and bodies.
 - Errors name variables, not resolved values.
 - There are no hooks, scripts, or expression evaluation.
-- Redirect and TLS policies are explicit and tested.
+- DOC-02 specifies redirect limits. Offline verification must cover the limit and rejection of HTTPS-to-HTTP downgrades.
 
 ## 6. Errors
 
@@ -79,7 +79,7 @@ Only the last represents a technically valid execution with a negative verificat
 
 ## 7. Portability and deployment
 
-The artifact is one binary per platform. Once code exists, CI will run formatting, linting, tests, and builds on native runners. The MVP does not promise installers; a release may publish binaries and checksums.
+The artifact is one binary per platform. CI runs formatting, Clippy, and tests on Linux, macOS, and Windows runners. The distribution workflow prepares portable archives and checksums for the targets listed in DOC-06.
 
 ## 8. Evolution
 
@@ -97,3 +97,4 @@ The artifact is one binary per platform. Once code exists, CI will run formattin
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.1.0 | 2026-10-16 | Initial pragmatic architecture |
+| 0.1.1 | 2026-12-10 | Distinguish HTTP policy from its verification and document the configured CI. |
