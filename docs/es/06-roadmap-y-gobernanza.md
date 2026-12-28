@@ -40,6 +40,8 @@ Entregar verticales ejecutables. El roadmap expresa orden y gates, no fechas ni 
 
 Cerrar las brechas del MVP. Exigir pruebas offline de redirects y ausencia de reintentos (#40), validación YAML antes del envío (#41) y comportamiento de CLI, transporte y protección de secretos (#42). Para cerrar #20, verificar OIDC y registrar la revocación del token y la eliminación del secreto.
 
+La auditoría de Rust (#47) añade pruebas de regresión para entradas no Unicode, diagnósticos que exponen datos y el límite de lectura de 1 MiB. También requiere acotar las esperas de los servidores de prueba y documentar los errores de la biblioteca.
+
 ### M4 - Response Assertions
 
 Propuesta pendiente de aprobación. Una respuesta con status correcto puede contener datos incorrectos. Antes de implementar, aprobar un ADR que amplíe ADR-001 y sincronizar DOC-01 a DOC-05 y los ejemplos en ambos idiomas.
