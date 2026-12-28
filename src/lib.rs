@@ -43,6 +43,8 @@ pub enum RunOutcome {
     },
 }
 
+/// Validates both YAML documents before sending a request. The optional
+/// top-level request name must be a non-empty string.
 pub fn run(options: RunOptions) -> Result<RunOutcome, Error> {
     let mut document = document::load_request(&options.request)?;
     let variables = variables::collect(options.environment.as_deref(), options.variables)?;

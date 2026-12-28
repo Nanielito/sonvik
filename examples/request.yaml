@@ -1,5 +1,5 @@
 version: 1
-name: Create user
+name: Create user  # Optional. Omit this field if the request has no name.
 request:
   method: POST
   url: "{{baseUrl}}/users"

@@ -11,8 +11,8 @@ const MAX_TIMEOUT_MS: u64 = 300_000;
 #[serde(deny_unknown_fields)]
 pub(super) struct RequestDocument {
     version: u8,
-    #[allow(dead_code)]
-    name: Option<String>,
+    #[serde(rename = "name", default, deserialize_with = "validate_name")]
+    _name: (),
     pub(super) request: RequestDefinition,
     pub(super) expect: Expectation,
 }
@@ -88,6 +88,13 @@ fn validate_version(version: u8, path: &Path) -> Result<(), Error> {
             "{} uses unsupported version {version}",
             path.display()
         )))
+    }
+}
+
+fn validate_name<'de, D: serde::Deserializer<'de>>(input: D) -> Result<(), D::Error> {
+    match Value::deserialize(input)? {
+        Value::String(name) if !name.is_empty() => Ok(()),
+        _ => Err(serde::de::Error::custom("name must be a non-empty string")),
     }
 }
 

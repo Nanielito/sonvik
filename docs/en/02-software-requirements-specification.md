@@ -18,7 +18,7 @@
 | RF-001 | The CLI MUST execute `sonvik run <request>` with an optional environment. | E2E |
 | RF-002 | It MUST accept GET, POST, PUT, PATCH, DELETE, HEAD, and OPTIONS. | Integration |
 | RF-003 | It MUST support URL, headers, and `body.json`. | Integration |
-| RF-004 | It MUST reject invalid documents and unknown fields before sending. | Unit/E2E |
+| RF-004 | It MUST reject invalid documents, including an empty top-level `name`, and unknown fields before sending. | Unit/E2E |
 | RF-010 | It MUST load variables from an optional YAML environment. | Unit |
 | RF-011 | It MUST resolve `{{name}}` placeholders in supported textual values. | Unit |
 | RF-012 | Precedence MUST be `--var` > process environment > environment file. | Unit |

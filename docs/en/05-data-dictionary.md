@@ -20,7 +20,7 @@
 | Field | Type | Required | Rule |
 | --- | --- | ---: | --- |
 | `version` | integer | Yes | Exactly `1` |
-| `name` | string | No | Non-empty when present |
+| `name` | string | No | Omit it or supply a non-empty string. Empty strings and `null` are invalid. |
 | `request` | Request | Yes | Valid Request |
 | `expect` | Expectation | Yes | MVP requires status |
 
