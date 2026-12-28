@@ -5,7 +5,7 @@
 | Status | Approved |
 | Version | 0.1.0 |
 | Product target | MVP 0.1.0 |
-| Last updated | 2026-10-16 |
+| Last updated | 2026-12-28 |
 
 ## 1. Strategy
 
@@ -36,9 +36,27 @@ Deliver executable verticals. The roadmap expresses order and gates, not dates o
 
 **Gate:** every MVP Must has evidence, native release jobs produce the three required archives and checksums, and fixtures/output contain no secrets.
 
-### After 0.1.0
+### M3 - Stabilization
 
-Real usage selects the next problem. Independent candidates include JSON assertions, collections/flows, structured output, import, or desktop. No versions are assigned yet.
+Close MVP gaps. Require offline tests for redirects and zero retries (#40), YAML validation before sending (#41), and CLI behavior, transport and secret protection (#42). To close #20, verify OIDC and record token revocation and secret deletion.
+
+### M4 - Response Assertions
+
+Pending approval. A response with the expected status can contain incorrect data. Before implementation, approve an ADR extending ADR-001 and synchronize DOC-01 through DOC-05 and examples in both languages.
+
+- **Functionality.** Keep status mandatory. After checking it, evaluate headers in order, then JSON. Match header names case-insensitively and require at least one exact value match. Use JSON Pointer for objects and arrays with existence, type and equality checks without coercion. A null value exists.
+- **Results.** Return 0 when all checks pass, 1 on the first mismatch (including invalid JSON) and 2 on invalid configuration, read errors or size overflow. Validate before sending. Report only the failed check category and index.
+- **Quality.** Preserve existing v1 files and results. Read the body only for pending JSON checks, enforcing a proposed 1 MiB limit while reading. Test boundaries and secret protection on both output streams offline.
+- **Architecture.** Extend validation in `document.rs` and evaluate in the library with `serde_json`. The public result currently represents only status mismatches. Review `RunOutcome` and schema compatibility before finalizing syntax. Keep presentation and exit codes in the CLI.
+
+### Later candidates
+
+Validate each need through real usage before approval. No dates or versions are assigned.
+
+- **M5 - Collections** would run existing requests sequentially with an aggregate result.
+- **M6 - Reporting** would export collection results for CI as JSON or JUnit.
+- **M7 - Flows** would reuse captured data across collection steps after defining scope and protection.
+- **M8 - Developer Experience** would prioritize initialization, local validation and cURL import based on adoption difficulties.
 
 ## 3. Definition of done
 

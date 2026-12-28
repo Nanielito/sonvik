@@ -1,33 +1,39 @@
-# Brechas del contrato de verificación HTTP
+# HTTP verification contract gaps
 
-## Cumplir la política de redirects y reintentos del MVP
+## Enforce the MVP redirect and retry policy
 
-Technical reference: docs/es/02-especificacion-de-requisitos.md#2-requisitos-funcionales
+Milestone: M3
 
-RF-031 y RF-032 requieren cero reintentos automáticos, hasta cinco redirects y rechazo de downgrade. La política actual cuenta la URL inicial en el umbral y el cliente conserva los reintentos predeterminados de reqwest.
+Technical reference: docs/en/02-software-requirements-specification.md#2-functional-requirements
 
-- [id: redirect-boundary] Verificar offline que se siguen cinco redirects y que se rechaza el sexto con código 2.
-- [id: reject-downgrade] Verificar offline el rechazo de un redirect HTTPS a HTTP.
-- [id: disable-retries] Desactivar los reintentos automáticos y verificar que un fallo de protocolo elegible para reintento termina sin reenviar la misma request.
+RF-031 and RF-032 prohibit automatic retries, allow up to five redirects and require rejection of HTTPS-to-HTTP downgrades. The current policy counts the initial URL toward the limit, and the client retains reqwest's default retry policy.
 
-## Completar la validación del esquema YAML v1
+- [id: redirect-boundary] Verify offline that the client follows five redirects and rejects the sixth with exit code 2.
+- [id: reject-downgrade] Verify offline that the client rejects an HTTPS-to-HTTP redirect.
+- [id: disable-retries] Disable automatic retries and verify that a retryable protocol error ends the operation without resending the request.
 
-Technical reference: docs/es/05-diccionario-de-datos.md#2-dat-001--requestdocument
-Technical reference: docs/adr/ADR-001-mvp-architecture.md
+## Complete YAML v1 schema validation
 
-DAT-001 exige un nombre no vacío cuando se incluye. El cargador lo deserializa como campo opcional sin validarlo. La suite tampoco acredita los límites y rechazos que promete el esquema.
+Milestone: M3
 
-- [id: nonempty-name] Rechazar un nombre vacío antes de enviar y aceptar un nombre válido o un nombre omitido.
-- [id: yaml-boundaries] Comprobar offline versión, campos desconocidos, límite de 1 MiB y tipos de ambos documentos, además de los límites de status y timeout, con código 2 y sin tráfico ante errores locales.
+Technical reference: docs/en/05-data-dictionary.md#2-dat-001--requestdocument
+Technical reference: docs/adr/ADR-001-mvp-architecture-en.md
 
-## Completar la evidencia offline del contrato HTTP y CLI
+DAT-001 requires a nonempty name when provided. The loader deserializes the optional field without validating it. The test suite also lacks coverage for schema limits and invalid inputs.
 
-Technical reference: docs/es/02-especificacion-de-requisitos.md
-Technical reference: docs/es/03-casos-de-uso.md
+- [id: nonempty-name] Reject an empty name before sending the request. Accept a valid name or an omitted name.
+- [id: yaml-boundaries] Test versions, unknown fields, the 1 MiB limit and field types offline for both document types. Cover status and timeout boundaries. Verify that local errors return exit code 2 without sending traffic.
 
-La suite actual prueba POST con JSON, los tres exit codes en escenarios básicos e interpolación unitaria. Quedan casos del contrato sin evidencia ejecutable.
+## Complete offline test coverage for the HTTP and CLI contract
 
-- [id: request-variants] Verificar los seis métodos restantes, headers y la CLI sin archivo de environment.
-- [id: variable-sources] Verificar precedencia de las tres fuentes, sustitución en headers y JSON anidado, y ausencia de tráfico si falta una variable o su placeholder es inválido.
-- [id: transport-errors] Verificar timeout configurable y error de transporte con código 2.
-- [id: redact-output] Verificar que valores sensibles de prueba inyectados por entorno, headers y bodies quedan fuera de stdout y stderr en éxito, assertion fallida y errores relevantes.
+Milestone: M3
+
+Technical reference: docs/en/02-software-requirements-specification.md
+Technical reference: docs/en/03-use-cases.md
+
+The current suite covers POST with JSON, basic scenarios for all three exit codes and unit tests for interpolation. The following contract cases still need executable tests.
+
+- [id: request-variants] Test the remaining six HTTP methods, headers and CLI execution without an environment file.
+- [id: variable-sources] Verify precedence across all three variable sources and substitution in headers and nested JSON. Confirm that missing variables and malformed placeholders prevent any traffic.
+- [id: transport-errors] Verify that a configured timeout and a transport error each produce exit code 2.
+- [id: redact-output] Verify that sensitive test values supplied through environment variables, headers and bodies stay out of stdout and stderr on success, assertion failure and relevant errors.
