@@ -12,7 +12,7 @@ static NEXT_TEMP_DIRECTORY: AtomicUsize = AtomicUsize::new(0);
 
 #[test]
 fn exits_zero_when_assertion_passes() {
-    let output = run_request(201);
+    let output = run_request(201, 0);
     assert!(output.status.success());
     assert!(String::from_utf8_lossy(&output.stdout).starts_with("PASS 201"));
     assert!(output.stderr.is_empty());
@@ -20,7 +20,7 @@ fn exits_zero_when_assertion_passes() {
 
 #[test]
 fn exits_one_when_assertion_fails() {
-    let output = run_request(200);
+    let output = run_request(200, 0);
     assert_eq!(output.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&output.stdout).starts_with("FAIL expected 200, received 201"));
     assert!(output.stderr.is_empty());
@@ -40,7 +40,15 @@ fn exits_two_for_invalid_request_before_loading_environment() {
     );
 }
 
-fn run_request(expected_status: u16) -> Output {
+#[test]
+fn follows_five_redirects_and_rejects_the_sixth() {
+    assert!(run_request(201, 5).status.success());
+    let output = run_request(201, 6);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("redirect rejected"));
+}
+
+fn run_request(expected_status: u16, redirects: usize) -> Output {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
     let server = thread::spawn(move || {
@@ -48,35 +56,52 @@ fn run_request(expected_status: u16) -> Output {
         stream
             .set_read_timeout(Some(Duration::from_secs(2)))
             .unwrap();
-        let mut request = Vec::new();
-        let mut chunk = [0; 1024];
-        loop {
-            let size = stream.read(&mut chunk).unwrap();
-            assert_ne!(size, 0, "client closed before sending the complete request");
-            request.extend_from_slice(&chunk[..size]);
-            let Some(headers_end) = request.windows(4).position(|bytes| bytes == b"\r\n\r\n")
-            else {
-                continue;
-            };
-            let headers = String::from_utf8_lossy(&request[..headers_end]);
-            let content_length = headers
-                .lines()
-                .find_map(|line| {
-                    line.to_ascii_lowercase()
-                        .strip_prefix("content-length:")
-                        .and_then(|value| value.trim().parse::<usize>().ok())
-                })
-                .unwrap_or(0);
-            if request.len() >= headers_end + 4 + content_length {
-                break;
+        for hop in 0..=redirects {
+            let mut request = Vec::new();
+            let mut chunk = [0; 1024];
+            loop {
+                let size = stream.read(&mut chunk).unwrap();
+                assert_ne!(size, 0, "client closed before sending the complete request");
+                request.extend_from_slice(&chunk[..size]);
+                let Some(headers_end) = request.windows(4).position(|bytes| bytes == b"\r\n\r\n")
+                else {
+                    continue;
+                };
+                let headers = String::from_utf8_lossy(&request[..headers_end]);
+                let content_length = headers
+                    .lines()
+                    .find_map(|line| {
+                        line.to_ascii_lowercase()
+                            .strip_prefix("content-length:")
+                            .and_then(|value| value.trim().parse::<usize>().ok())
+                    })
+                    .unwrap_or(0);
+                if request.len() >= headers_end + 4 + content_length {
+                    break;
+                }
             }
+            let request = String::from_utf8_lossy(&request);
+            let path = if hop == 0 {
+                "/users".to_owned()
+            } else {
+                format!("/users/{hop}")
+            };
+            assert!(request.starts_with(&format!("POST {path} HTTP/1.1")));
+            if hop < redirects {
+                write!(stream, "HTTP/1.1 307 Temporary Redirect\r\nLocation: /users/{}\r\nContent-Length: 0\r\n\r\n", hop + 1).unwrap();
+                if hop == 5 {
+                    assert_eq!(stream.read(&mut chunk).unwrap(), 0);
+                    return;
+                }
+                continue;
+            }
+            assert!(request.contains("\"name\":\"Daniel\""));
+            stream
+                .write_all(
+                    b"HTTP/1.1 201 Created\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                )
+                .unwrap();
         }
-        let request = String::from_utf8_lossy(&request);
-        assert!(request.starts_with("POST /users HTTP/1.1"));
-        assert!(request.contains("\"name\":\"Daniel\""));
-        stream
-            .write_all(b"HTTP/1.1 201 Created\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
-            .unwrap();
     });
 
     let unique = NEXT_TEMP_DIRECTORY.fetch_add(1, Ordering::Relaxed);

@@ -30,20 +30,8 @@ pub(super) fn execute(document: RequestDocument) -> Result<RunOutcome, Error> {
         headers.insert(header_name, header_value);
     }
 
-    let policy = redirect::Policy::custom(|attempt| {
-        if attempt.previous().len() >= 5 {
-            attempt.error("too many redirects")
-        } else if attempt.previous().last().is_some_and(|previous| {
-            previous.scheme() == "https" && attempt.url().scheme() == "http"
-        }) {
-            attempt.error("HTTPS to HTTP redirect rejected")
-        } else {
-            attempt.follow()
-        }
-    });
-    let client = Client::builder()
+    let client = client_builder()
         .timeout(Duration::from_millis(document.request.timeout_ms))
-        .redirect(policy)
         .build()
         .map_err(|_| Error::Transport("could not initialize HTTP client".into()))?;
 
@@ -78,5 +66,85 @@ pub(super) fn execute(document: RequestDocument) -> Result<RunOutcome, Error> {
             actual,
             duration,
         })
+    }
+}
+
+fn client_builder() -> reqwest::blocking::ClientBuilder {
+    Client::builder()
+        .retry(reqwest::retry::never())
+        .redirect(redirect::Policy::custom(|attempt| {
+            if is_downgrade(attempt.previous(), attempt.url()) {
+                attempt.error("HTTPS to HTTP redirect rejected")
+            } else {
+                redirect::Policy::limited(5).redirect(attempt)
+            }
+        }))
+}
+
+fn is_downgrade(previous: &[Url], next: &Url) -> bool {
+    previous.last().is_some_and(|url| url.scheme() == "https") && next.scheme() == "http"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        io::{Read, Write},
+        net::TcpListener,
+        thread,
+    };
+
+    #[test]
+    fn rejects_downgrade_after_upgrade() {
+        let http = Url::parse("http://localhost/").unwrap();
+        let https = Url::parse("https://localhost/").unwrap();
+        assert!(!is_downgrade(std::slice::from_ref(&http), &https));
+        assert!(!is_downgrade(std::slice::from_ref(&https), &https));
+        assert!(is_downgrade(&[http.clone(), https], &http));
+    }
+
+    #[test]
+    fn refused_stream_is_not_retried() {
+        assert_eq!(count_requests(client_builder()), 1);
+        assert!(count_requests(Client::builder()) > 1);
+    }
+
+    fn count_requests(builder: reqwest::blocking::ClientBuilder) -> usize {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(3)))
+                .unwrap();
+            stream.read_exact(&mut [0; 24]).unwrap(); // HTTP/2 connection preface
+            stream.write_all(&[0, 0, 0, 4, 0, 0, 0, 0, 0]).unwrap(); // SETTINGS
+            let mut count = 0;
+            let mut frame = [0; 9];
+            while stream.read(&mut frame[..1]).unwrap() != 0 {
+                stream.read_exact(&mut frame[1..]).unwrap();
+                let len = u32::from_be_bytes([0, frame[0], frame[1], frame[2]]);
+                stream.read_exact(&mut vec![0; len as usize]).unwrap();
+                if frame[3] == 1 {
+                    // HEADERS
+                    count += 1;
+                    // Reply with RST_STREAM (REFUSED_STREAM) on the same stream.
+                    frame[..5].copy_from_slice(&[0, 0, 4, 3, 0]);
+                    stream.write_all(&frame).unwrap();
+                    stream.write_all(&7u32.to_be_bytes()).unwrap();
+                }
+            }
+            count
+        });
+        let client = builder
+            .no_proxy()
+            .http2_prior_knowledge()
+            .timeout(Duration::from_secs(2))
+            .build()
+            .unwrap();
+        let error = client.get(format!("http://{address}/")).send().unwrap_err();
+        assert!(!error.is_timeout());
+        drop(client);
+        server.join().unwrap()
     }
 }
