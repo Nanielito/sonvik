@@ -23,13 +23,16 @@ Un package Cargo contiene una biblioteca y un binario:
 sonvik/
 ├── Cargo.toml
 ├── src/
+│   ├── args.rs       # análisis de argumentos nativos
 │   ├── document.rs   # carga y validación de YAML
-│   ├── http.rs       # ejecución HTTP y evaluación
-│   ├── lib.rs        # API pública y flujo reutilizable
-│   ├── main.rs       # CLI, presentación y código de salida
+│   ├── http.rs       # preparación y transporte HTTP
+│   ├── lib.rs        # API pública, flujo y evaluación del estado
+│   ├── main.rs       # entrada, presentación y código de salida
 │   └── variables.rs  # precedencia e interpolación
 ├── examples/
 ├── tests/
+│   ├── cli.rs        # escenarios de extremo a extremo
+│   └── support/      # utilidades de CLI y servidores locales
 └── docs/
 ```
 

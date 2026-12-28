@@ -1,10 +1,10 @@
 #[cfg(test)]
-#[path = "../tests/support/mod.rs"]
+#[path = "../tests/support/socket.rs"]
 mod support;
-use crate::{Error, RunOutcome, document::RequestDocument};
+use crate::{Error, document::RequestDefinition};
 use reqwest::{
     Method, Url,
-    blocking::Client,
+    blocking::{Client, RequestBuilder},
     header::{HeaderMap, HeaderName, HeaderValue},
     redirect,
 };
@@ -13,36 +13,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub(super) fn execute(document: RequestDocument) -> Result<RunOutcome, Error> {
-    let url = Url::parse(&document.request.url)
-        .map_err(|_| Error::Configuration("request.url is not a valid URL".into()))?;
-    if !matches!(url.scheme(), "http" | "https") {
-        return Err(Error::Configuration(
-            "request.url must use HTTP or HTTPS".into(),
-        ));
-    }
-
-    let method = Method::from_str(&document.request.method)
-        .map_err(|_| Error::Configuration("invalid HTTP method".into()))?;
-    let mut headers = HeaderMap::new();
-    for (name, value) in document.request.headers {
-        let header_name = HeaderName::from_bytes(name.as_bytes())
-            .map_err(|_| Error::Configuration("invalid header name".into()))?;
-        let header_value = HeaderValue::from_str(&value)
-            .map_err(|_| Error::Configuration("invalid header value".into()))?;
-        headers.insert(header_name, header_value);
-    }
-
-    let client = client_builder()
-        .timeout(Duration::from_millis(document.request.timeout_ms))
-        .build()
-        .map_err(|_| Error::Transport("could not initialize HTTP client".into()))?;
-
-    let mut request = client.request(method, url).headers(headers);
-    if let Some(body) = document.request.body {
-        request = request.json(&body.json);
-    }
-
+pub(super) fn execute(definition: RequestDefinition) -> Result<(u16, Duration), Error> {
+    let request = prepare(definition)?;
     let started = Instant::now();
     let response = request.send().map_err(|error| {
         let message = if error.is_timeout() {
@@ -54,22 +26,40 @@ pub(super) fn execute(document: RequestDocument) -> Result<RunOutcome, Error> {
         };
         Error::Transport(message.into())
     })?;
-    let duration = started.elapsed();
-    let actual = response.status().as_u16();
-    let expected = document.expect.status;
+    Ok((response.status().as_u16(), started.elapsed()))
+}
 
-    if actual == expected {
-        Ok(RunOutcome::Passed {
-            status: actual,
-            duration,
-        })
-    } else {
-        Ok(RunOutcome::AssertionFailed {
-            expected,
-            actual,
-            duration,
-        })
+fn prepare(definition: RequestDefinition) -> Result<RequestBuilder, Error> {
+    let url = Url::parse(&definition.url)
+        .map_err(|_| Error::Configuration("request.url is not a valid URL".into()))?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return Err(Error::Configuration(
+            "request.url must use HTTP or HTTPS".into(),
+        ));
     }
+
+    let method = Method::from_str(&definition.method)
+        .map_err(|_| Error::Configuration("invalid HTTP method".into()))?;
+    let mut headers = HeaderMap::new();
+    for (name, value) in definition.headers {
+        let header_name = HeaderName::from_bytes(name.as_bytes())
+            .map_err(|_| Error::Configuration("invalid header name".into()))?;
+        let header_value = HeaderValue::from_str(&value)
+            .map_err(|_| Error::Configuration("invalid header value".into()))?;
+        headers.insert(header_name, header_value);
+    }
+
+    let client = client_builder()
+        .timeout(Duration::from_millis(definition.timeout_ms))
+        .build()
+        .map_err(|_| Error::Transport("could not initialize HTTP client".into()))?;
+
+    let mut request = client.request(method, url).headers(headers);
+    if let Some(body) = definition.body {
+        request = request.json(&body.json);
+    }
+
+    Ok(request)
 }
 
 fn client_builder() -> reqwest::blocking::ClientBuilder {

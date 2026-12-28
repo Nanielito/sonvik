@@ -23,12 +23,14 @@ Flows, captures, body assertions, scripting, importers, structured reports, GUI,
 
 ## Repository map
 
-- `src/lib.rs`: public library API and reusable verification flow.
+- `src/lib.rs`: public library API, verification flow and exact status evaluation.
 - `src/document.rs`: YAML loading and document validation.
 - `src/variables.rs`: variable precedence and interpolation.
-- `src/http.rs`: HTTP execution and status evaluation.
-- `src/main.rs`: CLI parsing, presentation, and process exit codes.
-- `tests/cli.rs`: offline CLI end-to-end coverage using a local ephemeral server.
+- `src/http.rs`: HTTP request preparation, transport and redirect policy.
+- `src/args.rs`: native CLI argument parsing.
+- `src/main.rs`: process I/O, presentation and exit codes.
+- `tests/cli.rs`: offline CLI end-to-end scenarios.
+- `tests/support/`: CLI fixtures, loopback servers and bounded socket waits.
 - `examples/`: versionable request and environment examples.
 - `docs/es/`: canonical Spanish product documentation.
 - `docs/en/`: synchronized English translation.
