@@ -82,6 +82,22 @@ A capability is done when it:
 
 No percentage coverage target is set; evidence is required for branches with distinct behavior.
 
+### Rust quality checks (#50)
+
+Before opening a PR, run the CI checks from the repository root. The Rustdoc command uses POSIX shell syntax. CI runs it on Linux.
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo clippy --lib --bins -- -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic
+cargo test --all-targets
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
+```
+
+Check that HTTP transport leaves assertion decisions to the library’s evaluation step and that the library stays independent of the terminal. Cover each new behavior branch with an offline test. Propagate production errors without exposing sensitive data. Tests may use `unwrap` to fail on setup errors.
+
+For a readability review, also run `cargo clippy --all-targets -- -W clippy::pedantic`. Assess each suggestion and avoid printing captured output when a test fails.
+
 ## 5. Risks
 
 | ID | Risk | Impact | Treatment |

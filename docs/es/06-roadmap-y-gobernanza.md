@@ -82,6 +82,22 @@ Una capacidad está terminada cuando:
 
 No se fija cobertura porcentual: se exige evidencia sobre ramas con comportamiento distinto.
 
+### Controles de calidad de Rust (#50)
+
+Antes de abrir un PR, ejecutá los mismos controles que CI desde la raíz del repositorio. El comando de Rustdoc usa sintaxis de shell POSIX. CI lo ejecuta en Linux.
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo clippy --lib --bins -- -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic
+cargo test --all-targets
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
+```
+
+Revisá que el transporte HTTP no decida el resultado de la aserción y que la biblioteca no dependa de la terminal. Cada rama de comportamiento nueva necesita una prueba offline. Los errores de producción deben propagarse sin exponer datos sensibles. Las pruebas pueden usar `unwrap` para fallar ante errores de preparación.
+
+Para revisar legibilidad, usá también `cargo clippy --all-targets -- -W clippy::pedantic`. Evaluá cada sugerencia y evitá imprimir la salida capturada al fallar una prueba.
+
 ## 5. Riesgos
 
 | ID | Riesgo | Impacto | Tratamiento |

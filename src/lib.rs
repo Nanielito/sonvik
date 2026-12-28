@@ -65,5 +65,46 @@ pub fn run(options: RunOptions) -> Result<RunOutcome, Error> {
     let mut document = document::load_request(&options.request)?;
     let variables = variables::collect(options.environment.as_deref(), options.variables)?;
     variables::resolve_request(&mut document.request, &variables)?;
-    http::execute(document)
+    let (actual, duration) = http::execute(document.request)?;
+    Ok(evaluate(document.expect.status, actual, duration))
+}
+
+fn evaluate(expected: u16, actual: u16, duration: Duration) -> RunOutcome {
+    if actual == expected {
+        RunOutcome::Passed {
+            status: actual,
+            duration,
+        }
+    } else {
+        RunOutcome::AssertionFailed {
+            expected,
+            actual,
+            duration,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compares_exact_status_and_preserves_duration() {
+        let duration = Duration::from_millis(17);
+        assert_eq!(
+            evaluate(201, 201, duration),
+            RunOutcome::Passed {
+                status: 201,
+                duration
+            }
+        );
+        assert_eq!(
+            evaluate(201, 200, duration),
+            RunOutcome::AssertionFailed {
+                expected: 201,
+                actual: 200,
+                duration
+            }
+        );
+    }
 }
