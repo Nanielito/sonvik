@@ -31,3 +31,7 @@ serde_json = "1"
 [profile.dist]
 inherits = "release"
 lto = "thin"
+
+[dev-dependencies]
+# Exercise retryable REFUSED_STREAM errors without enabling HTTP/2 in releases.
+reqwest = { version = "0.13", default-features = false, features = ["http2"] }
