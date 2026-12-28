@@ -46,6 +46,8 @@
 4. It replaces every placeholder or fails before sending.
 5. It continues with CU-001.
 
+Paths retain their native operating system representation. If a text argument or the selected value for a substitution is not valid Unicode, the CLI returns `2` before sending. Unused environment values do not affect execution.
+
 **Alternatives:** key in multiple sources → highest precedence wins; missing variable → error `2` without traffic.
 
 ## 5. CU-003 — Verify in CI

@@ -11,6 +11,7 @@
 
 - Unknown fields are rejected.
 - Documents declare `version: 1`.
+- Each document must use UTF-8 and contain at most 1 MiB (1,048,576 bytes). The limit applies during reading even when the size is unknown.
 - Variable maps contain strings.
 - An omitted field uses a documented default; `null` is not automatically equivalent to omission.
 - The internal model may change without migration while preserving public format and behavior.

@@ -24,6 +24,8 @@ expect:
 
 Sonvik exits with `0` when the assertion passes, `1` when it fails, and `2` for invalid configuration or execution errors. Secrets belong in process environment variables, never `--var` or versioned files.
 
+Request and environment files must be UTF-8 and at most 1 MiB each. File paths use the native OS format. Text arguments and variable values selected for substitution must be valid Unicode. Invalid values stop the request before it is sent, without falling back to a lower-priority source.
+
 Requires Rust 1.89 or newer.
 
 ## Installation

@@ -1,3 +1,6 @@
+#[cfg(test)]
+#[path = "../tests/support/mod.rs"]
+mod support;
 use crate::{Error, RunOutcome, document::RequestDocument};
 use reqwest::{
     Method, Url,
@@ -24,9 +27,9 @@ pub(super) fn execute(document: RequestDocument) -> Result<RunOutcome, Error> {
     let mut headers = HeaderMap::new();
     for (name, value) in document.request.headers {
         let header_name = HeaderName::from_bytes(name.as_bytes())
-            .map_err(|_| Error::Configuration(format!("invalid header name {name}")))?;
+            .map_err(|_| Error::Configuration("invalid header name".into()))?;
         let header_value = HeaderValue::from_str(&value)
-            .map_err(|_| Error::Configuration(format!("invalid value for header {name}")))?;
+            .map_err(|_| Error::Configuration("invalid header value".into()))?;
         headers.insert(header_name, header_value);
     }
 
@@ -113,7 +116,7 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();
         let server = thread::spawn(move || {
-            let (mut stream, _) = listener.accept().unwrap();
+            let mut stream = super::support::accept(&listener, Duration::from_secs(5)).unwrap();
             stream
                 .set_read_timeout(Some(Duration::from_secs(3)))
                 .unwrap();

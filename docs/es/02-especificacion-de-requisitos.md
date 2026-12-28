@@ -21,7 +21,7 @@
 | RF-004 | DEBE rechazar documentos inválidos, incluido un `name` de nivel superior vacío, y campos desconocidos antes de enviar. | Unit/E2E |
 | RF-010 | DEBE cargar variables desde un environment YAML opcional. | Unit |
 | RF-011 | DEBE resolver placeholders `{{nombre}}` en valores textuales soportados. | Unit |
-| RF-012 | La precedencia DEBE ser `--var` > entorno del proceso > archivo. | Unit |
+| RF-012 | La precedencia DEBE ser `--var` > entorno del proceso > archivo. Si el valor seleccionado no es Unicode válido, DEBE fallar sin recurrir a otra fuente. | Unit |
 | RF-013 | Una variable ausente o placeholder inválido DEBE impedir el envío. | Unit/E2E |
 | RF-014 | `--var` DEBE advertirse/documentarse como no apto para secretos. | Revisión |
 | RF-020 | DEBE comparar el status recibido con `expect.status`. | Integración |
@@ -33,7 +33,7 @@
 | RF-032 | DEBE seguir hasta 5 redirects y rechazar downgrade HTTPS→HTTP. | Integración |
 | RF-040 | NO DEBE imprimir headers ni bodies por defecto. | Seguridad |
 | RF-041 | DEBE aceptar secretos mediante variables de entorno sin persistirlos. | Seguridad |
-| RF-042 | Los errores DEBEN evitar repetir valores resueltos sensibles. | Seguridad |
+| RF-042 | Los diagnósticos DEBEN omitir valores sensibles, opciones desconocidas y el contenido de placeholders, métodos y nombres de headers inválidos. | Seguridad |
 
 ## 3. Requisitos no funcionales
 
