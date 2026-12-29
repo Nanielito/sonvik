@@ -27,11 +27,15 @@ To recover `v0.1.1`, run **Release** from `main` after merging the fix and enter
 
 Confirm the tag still points to `14970ff`, the release is public and stable, and all three builds succeeded. Download each portable archive and its `.sha256` file into the same directory and run `shasum -a 256 -c sonvik-*.sha256` there.
 
+For tag releases and manual recovery, the `host` job checks all three portable archives before running `dist host` and checks the separate download used by `gh release` again. A missing or empty archive or `.sha256` file, a filename mismatch or an incorrect hash stops the corresponding upload.
+
 `release_always = false` limits publication and tag creation to commits from the release pull request. An open pull request or an ordinary push does not publish.
 
 Release archives are built for Linux x86_64, macOS Apple Silicon, and Windows x86_64. Installers, package-manager formulas, signing, and additional architectures are not part of the MVP.
 
 ## Local validation
+
+With the dependencies from `requirements-docs.txt` installed, run `python tests/release_archives.py` from the repository root. The test runs both workflow checks on temporary files and verifies rejection of missing, empty or modified files and incorrect filenames in checksum records. It does not publish artifacts.
 
 Before enabling publication:
 

@@ -274,6 +274,24 @@ jobs:
           pattern: artifacts-*
           path: target/distrib/
           merge-multiple: true
+      # Keep this check in the workflow so it also runs for older recovery tags.
+      - name: Verify portable archives before dist host
+        working-directory: target/distrib
+        shell: bash
+        run: &verify_archives |
+          set -euo pipefail
+          for archive in sonvik-x86_64-unknown-linux-gnu.tar.xz sonvik-aarch64-apple-darwin.tar.xz sonvik-x86_64-pc-windows-msvc.zip; do
+            if [[ ! -s "$archive" || ! -s "$archive.sha256" ]]; then
+              echo "::error::Missing or empty archive or checksum for $archive"
+              exit 1
+            fi
+            # Compare the complete cargo-dist record, including the expected filename.
+            actual=$(shasum -a 256 -b "$archive")
+            if [[ "$actual" != "$(< "$archive.sha256")" ]]; then
+              echo "::error::Invalid SHA-256 record for $archive"
+              exit 1
+            fi
+          done
       - id: host
         shell: bash
         run: |
@@ -298,6 +316,10 @@ jobs:
         run: |
           # Remove the granular manifests
           rm -f artifacts/*-dist-manifest.json
+      - name: Verify downloaded GitHub Release assets
+        working-directory: artifacts
+        shell: bash
+        run: *verify_archives
       - name: Create GitHub Release
         env:
           PRERELEASE_FLAG: "${{ fromJson(steps.host.outputs.manifest).announcement_is_prerelease && '--prerelease' || '' }}"
