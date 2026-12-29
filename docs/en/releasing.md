@@ -23,6 +23,10 @@ The `release` job has `id-token: write`; release-plz exchanges the GitHub OIDC i
 
 The publication job uses `RELEASE_PLZ_TOKEN` to create the tag because events generated with the default `GITHUB_TOKEN` cannot start the distribution workflow. To recover an existing tag without moving it or republishing crates.io, manually run the **Release** workflow with the `v<semver>` tag; the workflow validates that the tag, commit, and Cargo version match, and reuses any existing GitHub Release.
 
+To recover `v0.1.1`, run **Release** from `main` after merging the fix and enter `v0.1.1` as the `tag` input. Retrying the previous run reuses the old workflow. The `plan` job replaces `macos-14` with `macos-15` for Apple Silicon because the tag retains the original cargo-dist configuration. When upgrading cargo-dist, review the three-target and macOS runner check as well.
+
+Confirm the tag still points to `14970ff`, the release is public and stable, and all three builds succeeded. Download each portable archive and its `.sha256` file into the same directory and run `shasum -a 256 -c sonvik-*.sha256` there.
+
 `release_always = false` limits publication and tag creation to commits from the release pull request. An open pull request or an ordinary push does not publish.
 
 Release archives are built for Linux x86_64, macOS Apple Silicon, and Windows x86_64. Installers, package-manager formulas, signing, and additional architectures are not part of the MVP.
