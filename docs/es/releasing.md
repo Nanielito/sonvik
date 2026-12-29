@@ -23,6 +23,10 @@ El job `release` tiene permiso `id-token: write`; release-plz intercambia la ide
 
 El job de publicación usa `RELEASE_PLZ_TOKEN` para crear el tag porque los eventos generados con el `GITHUB_TOKEN` predeterminado no pueden iniciar el workflow de distribución. Para recuperar un tag existente sin moverlo ni republicar crates.io, se puede ejecutar manualmente el workflow **Release** indicando el tag `v<semver>`; el workflow valida que el tag, el commit y la versión de Cargo coincidan, y reutiliza cualquier GitHub Release existente.
 
+Para recuperar `v0.1.1`, ejecutá **Release** desde `main` después de integrar la corrección y pasá `v0.1.1` como valor de `tag`. Reintentar el run anterior reutiliza el workflow antiguo. El job `plan` reemplaza `macos-14` por `macos-15` para Apple Silicon porque el tag conserva la configuración original de cargo-dist. Al actualizar cargo-dist, revisá también la comprobación de los tres destinos y del runner de macOS.
+
+Confirmá que el tag sigue en `14970ff`, que la release es pública y estable y que los tres builds terminaron correctamente. Descargá cada archivo portable y su `.sha256` en el mismo directorio y ejecutá `shasum -a 256 -c sonvik-*.sha256` desde allí.
+
 `release_always = false` limita publicación y creación de tags a commits provenientes del PR de release. Un PR abierto o un push ordinario no publica.
 
 Los archivos de release se construyen para Linux x86_64, macOS Apple Silicon y Windows x86_64. Instaladores, fórmulas de package managers, firma y arquitecturas adicionales no pertenecen al MVP.

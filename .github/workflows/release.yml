@@ -95,7 +95,19 @@ jobs:
       - id: plan
         run: |
           dist ${{ (!github.event.pull_request && format('host --steps=create --tag={0}', github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name)) || 'plan' }} --output-format=json > plan-dist-manifest.json
-          echo "dist ran successfully"
+          # Recovery checks out the original tag, including its old dist defaults.
+          jq -e '
+            (.ci.github.artifacts_matrix.include[]
+              | select(.targets == ["aarch64-apple-darwin"] and .runner == "macos-14")
+              | .runner) = "macos-15"
+            | .ci.github.artifacts_matrix.include as $jobs
+            | if ([$jobs[].targets] | sort) == [["aarch64-apple-darwin"], ["x86_64-pc-windows-msvc"], ["x86_64-unknown-linux-gnu"]]
+                and any($jobs[]; .targets == ["aarch64-apple-darwin"] and .runner == "macos-15")
+              then .
+              else error("Unexpected distribution targets or macOS ARM64 runner")
+              end
+          ' plan-dist-manifest.json > checked-manifest.json
+          mv checked-manifest.json plan-dist-manifest.json
           cat plan-dist-manifest.json
           echo "manifest=$(jq -c "." plan-dist-manifest.json)" >> "$GITHUB_OUTPUT"
       - name: "Upload dist-manifest.json"
