@@ -27,11 +27,15 @@ Para recuperar `v0.1.1`, ejecutá **Release** desde `main` después de integrar 
 
 Confirmá que el tag sigue en `14970ff`, que la release es pública y estable y que los tres builds terminaron correctamente. Descargá cada archivo portable y su `.sha256` en el mismo directorio y ejecutá `shasum -a 256 -c sonvik-*.sha256` desde allí.
 
+En publicaciones por tag y recuperaciones manuales, el job `host` comprueba los tres archivos portables antes de ejecutar `dist host` y vuelve a comprobar la descarga que recibe `gh release`. Si falta un archivo o su `.sha256`, alguno está vacío o no coinciden el nombre y el hash esperados, el paso se detiene antes de la subida correspondiente.
+
 `release_always = false` limita publicación y creación de tags a commits provenientes del PR de release. Un PR abierto o un push ordinario no publica.
 
 Los archivos de release se construyen para Linux x86_64, macOS Apple Silicon y Windows x86_64. Instaladores, fórmulas de package managers, firma y arquitecturas adicionales no pertenecen al MVP.
 
 ## Validación local
+
+Con las dependencias de `requirements-docs.txt` instaladas, ejecutá `python tests/release_archives.py` desde la raíz. La prueba ejecuta los dos controles del workflow con archivos temporales y verifica que rechacen archivos ausentes, vacíos, alterados o con nombres incorrectos en los checksums. No publica artefactos.
 
 Antes de habilitar una publicación:
 
